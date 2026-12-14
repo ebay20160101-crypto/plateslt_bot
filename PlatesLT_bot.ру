@@ -9,6 +9,8 @@ Python 3.10+ | aiogram 3.x
 import re
 import sqlite3
 import asyncio
+from aiohttp import web
+import os
 from datetime import datetime, timedelta
 
 from aiogram import Bot, Dispatcher, F
@@ -314,9 +316,18 @@ async def report_cb(cb: CallbackQuery):
     _, lang, _ = get_user(cb.from_user.id)
     await cb.message.answer(TEXTS[lang]['reported'])
     await cb.answer()
+async def handle_health(request):
+    return web.Response(text="OK")
 
 async def main():
-    print("PlatesLT bot started...")
+    app = web.Application()
+    app.router.add_get("/", handle_health)
+    runner = web.AppRunner(app)
+    await runner.setup()
+    port = int(os.getenv("PORT", 10000))
+    site = web.TCPSite(runner, "0.0.0.0", port)
+    await site.start()
+    print(f"Health server started on port {port}")
     await dp.start_polling(bot)
 
 if __name__ == "__main__":
